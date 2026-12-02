@@ -7,6 +7,17 @@ jobs:
       - name: checkout code
         uses: actions/checkout@v4
 
+      - name: read image version
+        id: version
+        shell: bash
+        run: |
+          version=$(cat VERSION)
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "VERSION must contain a version in x.x.x format" >&2
+            exit 1
+          fi
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+
       - name: set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -28,5 +39,5 @@ jobs:
           push: true
           tags: |
             ghcr.io/${{ github.repository }}:latest
-            ghcr.io/${{ github.repository }}:v0.1.3
+            ghcr.io/${{ github.repository }}:${{ steps.version.outputs.version }}
       
