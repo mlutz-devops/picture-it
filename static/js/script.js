@@ -4,7 +4,7 @@ let date;
 let night = false;
 let mode = "pen";
 let mouseDown = false;
-let currColor = "#000000";
+let currColor = "#ffffff";
 let currHour = "0";
 let currMin = "0";
 let showData = false;
@@ -125,8 +125,8 @@ function getGrid() {
   return arr;
 }
 
-function updateGrid() {
-  if (showData) {
+function updateGrid(dateWeatherFrame = false) {
+  if ((showData && !dateWeatherFrame) || socket.readyState !== WebSocket.OPEN) {
     return;
   }
   const arr = getGrid();
@@ -222,7 +222,7 @@ function changeColor(e) {
   }
 }
 
-const weatherColors = ["#c4c4c4", "#8195a6", "#faf323", "#fad726"];
+const weatherColors = ["#c4c4c4", "#8195a6", "#faf323", "#fad726", "#f1f1f1"];
 
 window.onpageshow = () => {
   start();
@@ -260,7 +260,7 @@ function clearSymbol(symbol, x, y) {
   const sym = symbols[symbol];
   for (let i = 0; i < sym.length; i++) {
     for (let j = 0; j < sym[0].length; j++) {
-      grid.children[j + x].children[i + y].style.backgroundColor = "#f1f1f1";
+      grid.children[j + x].children[i + y].style.backgroundColor = "#000000";
     }
   }
 }
@@ -301,6 +301,9 @@ async function getWeather(city) {
     `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=imperial`,
   );
   const weather = await data.json();
+  if (!showData || lastDwMode !== false) {
+    return;
+  }
   let temp = Math.floor(weather.main.temp);
   let forcastId = weather.weather[0].id;
   let forcast;
@@ -314,8 +317,8 @@ async function getWeather(city) {
     forcast = "cloud";
   }
   drawSymbol(forcast, 10, centerY(forcast) - 1, weatherColors);
-  drawString(temp + "*", gridSize / 2 + 1, centerY("1"), "black");
-  updateGrid();
+  drawString(temp + "*", gridSize / 2 + 1, centerY("1"), "white");
+  updateGrid(true);
 }
 
 function drawDate() {
@@ -338,9 +341,9 @@ function drawDate() {
       season = "leaf";
     }
     drawSymbol(season, centerX(season) - 17, centerY(season), colors[season]);
-    drawString(day.toLowerCase(), centerX(1) + 9, centerY(1) - 10, "black");
-    drawString(month.toLowerCase(), centerX(1) + 1, centerY(1), "black");
-    drawString(date.getDate().toString(), centerX(1) + 21, centerY(1), "black");
+    drawString(day.toLowerCase(), centerX(1) + 9, centerY(1) - 10, "white");
+    drawString(month.toLowerCase(), centerX(1) + 1, centerY(1), "white");
+    drawString(date.getDate().toString(), centerX(1) + 21, centerY(1), "white");
     clearString(
       `${currHour}:${currMin}`,
       centerStringX(`${currHour}:${currMin}`) + 14,
@@ -350,10 +353,10 @@ function drawDate() {
       `${currHour}:${currMin}`,
       centerStringX(`${currHour}:${currMin}`) + 14,
       centerY(1) + 10,
-      "black",
+      "white",
     );
   }
-  updateGrid();
+  updateGrid(true);
 }
 
 function getTime() {

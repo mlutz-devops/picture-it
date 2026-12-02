@@ -578,9 +578,57 @@ export const symbols = {
   ],
 };
 
+// These parts of the artwork used to inherit the light canvas background.
+// Explicit row/start/end spans preserve those details without filling the
+// transparent space around the sprites. Only zero-valued pixels are replaced.
+const cloudHighlights = [
+  [1, 7, 9], [2, 6, 12], [3, 6, 13], [4, 6, 12],
+  [5, 2, 15], [6, 2, 16], [7, 3, 6],
+];
+const backgroundHighlights = {
+  cloud: { color: 5, spans: cloudHighlights },
+  snowcloud: { color: 5, spans: cloudHighlights },
+  raincloud: { color: 5, spans: cloudHighlights },
+  suncloud: { color: 5, spans: cloudHighlights.map(([row, start, end]) => [row + 5, start, end]) },
+  snowman: {
+    color: 11,
+    spans: [
+      [7, 10, 15], [8, 9, 16], [9, 8, 17], [10, 8, 17],
+      [11, 7, 18], [12, 7, 18], [13, 7, 18], [14, 8, 17],
+      [15, 8, 17], [16, 9, 16],
+      [19, 9, 16], [20, 9, 16], [21, 8, 16], [22, 8, 16],
+      [23, 8, 16], [24, 7, 17], [25, 7, 17], [26, 7, 17],
+    ],
+  },
+  moon: {
+    color: 4,
+    spans: [
+      [1, 12, 15], [2, 15, 17], [3, 17, 19], [4, 18, 20],
+      [5, 18, 21], [6, 19, 22], [7, 21, 23], [8, 5, 5],
+      [8, 22, 23], [9, 22, 23], [10, 23, 24], [11, 23, 24],
+      [12, 21, 21], [13, 21, 21], [13, 25, 25],
+      [14, 21, 21], [14, 25, 25], [15, 21, 21], [16, 21, 24],
+      [17, 18, 18], [17, 21, 24], [18, 17, 17], [18, 21, 23],
+      [19, 17, 17], [19, 21, 23], [20, 20, 20], [21, 18, 20],
+      [22, 6, 6], [22, 14, 19], [23, 8, 13], [23, 17, 17],
+      [24, 12, 14], [25, 13, 13],
+    ],
+  },
+};
+
+for (const [name, { color, spans }] of Object.entries(backgroundHighlights)) {
+  for (const [row, start, end] of spans) {
+    for (let column = start; column <= end; column++) {
+      if (symbols[name][row][column] === 0) {
+        symbols[name][row][column] = color;
+      }
+    }
+  }
+}
+
 export const colors = {
   leaf: ["#CC5200", "#F2A069"],
-  moon: ["#32302F", "#BABABA", "#777787"],
+  moon: ["#32302F", "#BABABA", "#777787", "#f1f1f1"],
   flower: [
     "#FEAE35",
     "#FEE861",
@@ -604,6 +652,7 @@ export const colors = {
     "#CE0C0C",
     "#D39C40",
     "#E2A438",
+    "#f1f1f1",
   ],
   summer: ["#fae9de", "#f0cb8e", "#b1bf4e", "#000000", "#be2d39", "#1778C3"],
 };

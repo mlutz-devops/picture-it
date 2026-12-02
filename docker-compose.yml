@@ -1,7 +1,6 @@
 services:
   server:
     build:
-      network: host
       context: .
       dockerfile: Dockerfile
     ports:

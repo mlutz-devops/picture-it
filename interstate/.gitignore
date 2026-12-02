@@ -1,0 +1,5 @@
+# Local provisioning and full board backups contain credentials.
+secrets.py
+board-backup*/
+__pycache__/
+*.pyc
