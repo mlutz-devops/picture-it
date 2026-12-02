@@ -1,4 +1,4 @@
-FROM golang:1.25-alpine AS build
+FROM --platform=$BUILDPLATFORM golang:1.25-alpine AS build
 
 WORKDIR /app
 
@@ -9,7 +9,9 @@ RUN go mod download
 COPY backend/cmd ./cmd
 COPY backend/internal ./internal
 
-RUN CGO_ENABLED=0 GOOS=linux go build -o /server ./cmd/server
+ARG TARGETOS
+ARG TARGETARCH
+RUN CGO_ENABLED=0 GOOS="$TARGETOS" GOARCH="$TARGETARCH" go build -o /server ./cmd/server
 
 FROM alpine:3.22
 
