@@ -7,27 +7,13 @@
     <title>Picture It!</title>
     <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="/favicon.ico" />
     <link rel="icon" type="image/svg+xml" sizes="any" href="/static/images/favicon.svg" />
-    <link rel="stylesheet" href="../static/stylesheets/styles.css" />
-    <script src="https://cdn.socket.io/4.4.1/socket.io.js" defer></script>
-    <script src="../static/js/omggif.js" defer></script>
-    <script type="module" src="../static/js/script.js" defer></script>
+    <link rel="stylesheet" href="/static/stylesheets/styles.css" />
+    <script type="module" src="/static/js/script.js"></script>
   </head>
   <body>
     <div class="content">
-      <div class="controls">
-        <div id="arrow">
-          <!-- <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="16"
-            height="16"
-            fill="currentColor"
-            class="bi bi-caret-right-fill"
-            viewBox="0 0 16 16"
-          >
-            <path
-              d="m12.14 8.753-5.482 4.796c-.646.566-1.658.106-1.658-.753V3.204a1 1 0 0 1 1.659-.753l5.48 4.796a1 1 0 0 1 0 1.506z"
-            />
-          </svg> -->
+      <nav class="controls" id="tools" aria-label="Drawing tools">
+        <button type="button" id="arrow" aria-label="Tool labels" aria-expanded="false" aria-controls="tool-buttons">
           <svg
             aria-hidden="true"
             focusable="false"
@@ -43,8 +29,9 @@
               d="M224.3 273l-136 136c-9.4 9.4-24.6 9.4-33.9 0l-22.6-22.6c-9.4-9.4-9.4-24.6 0-33.9l96.4-96.4-96.4-96.4c-9.4-9.4-9.4-24.6 0-33.9L54.3 103c9.4-9.4 24.6-9.4 33.9 0l136 136c9.5 9.4 9.5 24.6.1 34zm192-34l-136-136c-9.4-9.4-24.6-9.4-33.9 0l-22.6 22.6c-9.4 9.4-9.4 24.6 0 33.9l96.4 96.4-96.4 96.4c-9.4 9.4-9.4 24.6 0 33.9l22.6 22.6c9.4 9.4 24.6 9.4 33.9 0l136-136c9.4-9.2 9.4-24.4 0-33.8z"
             ></path>
           </svg>
-        </div>
-        <button class="button" id="pen">
+        </button>
+        <div id="tool-buttons">
+        <button type="button" class="button" id="pen" aria-label="Pen" aria-pressed="true" disabled>
           <svg
             xmlns="http://www.w3.org/2000/svg"
             width="16"
@@ -59,7 +46,7 @@
           </svg>
           <span class="nav-item">Pen</span>
         </button>
-        <button class="button" id="eraser">
+        <button type="button" class="button" id="eraser" aria-label="Eraser" aria-pressed="false" disabled>
           <svg
             xmlns="http://www.w3.org/2000/svg"
             width="16"
@@ -74,7 +61,7 @@
           </svg>
           <span class="nav-item">Eraser</span>
         </button>
-        <div class="button">
+        <label class="button palette">
           <svg
             xmlns="http://www.w3.org/2000/svg"
             width="16"
@@ -88,9 +75,9 @@
             />
           </svg>
           <span class="nav-item">Color</span>
-          <input type="color" id="color-picker" value="#ffffff" />
-        </div>
-        <button class="button" id="clear">
+          <input type="color" id="color-picker" aria-label="Pen color" value="#ffffff" disabled />
+        </label>
+        <button type="button" class="button" id="clear" aria-label="Clear drawing" disabled>
           <svg
             xmlns="http://www.w3.org/2000/svg"
             width="16"
@@ -109,7 +96,7 @@
           </svg>
           <span class="nav-item">Clear</span>
         </button>
-        <button class="button" id="dw">
+        <button type="button" class="button" id="dw" aria-label="Date &amp; Weather" aria-pressed="false" disabled>
           <svg
             xmlns="http://www.w3.org/2000/svg"
             width="16"
@@ -127,10 +114,19 @@
           </svg>
           <span class="nav-item">Date & Weather</span>
         </button>
-      </div>
+        </div>
+      </nav>
       <main class="main">
-        <div class="title">Picture It!</div>
-        <div id="grid"></div>
+        <h1 class="title">Picture It!</h1>
+        <div class="board">
+          <div class="board-surface">
+            <canvas id="grid" width="64" height="32" tabindex="0" aria-label="64 by 32 pixel drawing board" aria-describedby="instructions position" aria-disabled="true">This drawing board requires canvas support.</canvas>
+            <span id="cursor" aria-hidden="true"></span>
+          </div>
+        </div>
+        <p id="instructions" class="visually-hidden">Draw with a pointer, or move with the arrow keys and paint with Space or Enter.</p>
+        <p id="position" class="visually-hidden" aria-live="polite">Column 1, row 1</p>
+        <p id="status" role="status">Connecting…</p>
       </main>
     </div>
   </body>

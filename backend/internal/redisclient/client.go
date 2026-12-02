@@ -13,9 +13,10 @@ import (
 func NewClient(cfg config.Config) (*redis.Client, error) {
 	addr := net.JoinHostPort(cfg.RedisHost, cfg.RedisPort)
 	client := redis.NewClient(&redis.Options{
-		Addr:     addr,
-		Password: cfg.RedisPassword,
-		DB:       0,
+		Addr:                  addr,
+		Password:              cfg.RedisPassword,
+		ContextTimeoutEnabled: true,
+		MaxRetries:            -1,
 	})
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

@@ -11,6 +11,9 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: "6379"
       REDIS_PASSWORD: ${REDIS_PASSWORD:-password}
+      WEATHER_API_KEY: ${WEATHER_API_KEY:-}
+      WEATHER_CITY: ${WEATHER_CITY:-Newark,US}
+      WEATHER_TIMEZONE: ${WEATHER_TIMEZONE:-America/New_York}
     depends_on:
       redis:
         condition: service_healthy

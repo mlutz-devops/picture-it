@@ -9,3 +9,5 @@ tmp/
 backend/legacy/
 backend/tests/
 frontend/tests/
+.env
+.env.*

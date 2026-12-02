@@ -2,19 +2,25 @@ package server
 
 import (
 	"log"
+	"net"
 	"os"
 	"os/signal"
 	"path/filepath"
 	"syscall"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/template/html/v2"
 	"michaellutz.org/picture-it/internal/config"
 	"michaellutz.org/picture-it/internal/routes"
+	"michaellutz.org/picture-it/internal/state"
 )
 
 func BuildApp(env config.Config) *fiber.App {
+	return BuildBoardApp(env, state.New(state.Saved{}, nil, nil, time.Now()))
+}
+
+func BuildBoardApp(env config.Config, board *state.Board) *fiber.App {
 	frontendDir := env.FrontendDir
 	if frontendDir == "" {
 		frontendDir = "../frontend"
@@ -26,29 +32,32 @@ func BuildApp(env config.Config) *fiber.App {
 	})
 	app.Static("/static", filepath.Join(frontendDir, "static"))
 
-	app.Use(cors.New())
-
-	routes.CreateRoutes(app, frontendDir)
+	routes.CreateRoutes(app, frontendDir, board)
 
 	return app
 }
 
-func RunApp(config config.Config) (func(), error) {
-	app := BuildApp(config)
+func RunApp(config config.Config, board *state.Board) (func(), error) {
+	app := BuildBoardApp(config, board)
+	listener, err := net.Listen("tcp", ":"+config.Port)
+	if err != nil {
+		return nil, err
+	}
 
 	go func() {
-		log.Fatal(app.Listen(":" + config.Port))
+		if err := app.Listener(listener); err != nil {
+			log.Printf("server stopped: %v", err)
+		}
 	}()
 	return func() {
-		app.Shutdown()
+		board.Close()
+		_ = app.ShutdownWithTimeout(6 * time.Second)
 	}, nil
 }
 
 func ShutdownGracefully() {
 	stop := make(chan os.Signal, 1)
-	defer close(stop)
-
-	signal.Reset(syscall.SIGINT, syscall.SIGTERM)
 	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
+	defer signal.Stop(stop)
 	<-stop
 }

@@ -2,71 +2,57 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log"
 	"os"
 	"time"
 
-	"github.com/gofiber/contrib/websocket"
 	"michaellutz.org/picture-it/internal/config"
+	"michaellutz.org/picture-it/internal/dateweather"
 	"michaellutz.org/picture-it/internal/redisclient"
-	"michaellutz.org/picture-it/internal/routes"
 	"michaellutz.org/picture-it/internal/server"
 	"michaellutz.org/picture-it/internal/state"
 )
 
 func main() {
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run() error {
 	path := os.Getenv("CONFIG_PATH")
 	if path == "" {
 		path = "config.yaml"
 	}
-	config, err := config.LoadConfig(path)
+	cfg, err := config.LoadConfig(path)
 	if err != nil {
-		panic(err)
+		return err
 	}
-
-	redisClient, err := redisclient.NewClient(config)
+	weather, err := dateweather.New(cfg.WeatherTZ, cfg.WeatherCity, cfg.WeatherAPIKey)
 	if err != nil {
-		panic(err)
+		return err
+	}
+	redisClient, err := redisclient.NewClient(cfg)
+	if err != nil {
+		return err
 	}
 	defer redisClient.Close()
-	state.RedisClient = redisClient
-
-	pubsubCtx, cancelPubsub := context.WithCancel(context.Background())
-	defer cancelPubsub()
-	if err := routes.StartRedisGridSubscriber(pubsubCtx); err != nil {
-		log.Printf("failed to start redis grid subscriber: %v", err)
-	}
-
-	shutdown, err := server.RunApp(config)
+	store := redisclient.BoardStore{Client: redisClient}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	saved, err := store.Load(ctx)
+	cancel()
 	if err != nil {
-		panic(err)
+		return err
+	}
+	board := state.New(saved, store, weather.Render, time.Now())
+	shutdown, err := server.RunApp(cfg, board)
+	if err != nil {
+		return err
 	}
 	defer shutdown()
-
-	go func() {
-		ticker := time.NewTicker(time.Second * 5)
-		for range ticker.C {
-			state.MP.Range(func(key, value any) bool {
-				c := key.(*websocket.Conn)
-
-				message := map[string]any{
-					"hello": "there",
-					"type":  "greeting",
-				}
-
-				err := c.WriteJSON(message)
-				if err != nil {
-					state.MP.Delete(c)
-					c.Close()
-					fmt.Println("client closed")
-				}
-				return true
-
-			})
-		}
-	}()
-
+	runtime, stop := context.WithCancel(context.Background())
+	defer stop()
+	go weather.Run(runtime, board)
 	server.ShutdownGracefully()
-
+	return nil
 }

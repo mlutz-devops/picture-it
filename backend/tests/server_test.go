@@ -53,11 +53,17 @@ func TestConfig(t *testing.T) {
 	}
 	t.Setenv("FRONTEND_DIR", "/custom/frontend")
 	t.Setenv("REDIS_HOST", "test-redis")
+	t.Setenv("WEATHER_API_KEY", "test-key")
+	t.Setenv("WEATHER_CITY", "Dublin,IE")
+	t.Setenv("WEATHER_TIMEZONE", "Europe/Dublin")
 	cfg, err := config.LoadConfig(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if cfg.Port != "8081" || cfg.FrontendDir != "/custom/frontend" || cfg.RedisHost != "test-redis" {
-		t.Fatalf("unexpected config: %+v", cfg)
+		t.Fatal("unexpected server or Redis configuration")
+	}
+	if cfg.WeatherAPIKey != "test-key" || cfg.WeatherCity != "Dublin,IE" || cfg.WeatherTZ != "Europe/Dublin" {
+		t.Fatal("unexpected weather configuration")
 	}
 }

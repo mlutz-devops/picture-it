@@ -11,6 +11,8 @@ jobs:
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
+      - name: install Redis for persistence tests
+        run: sudo apt-get update && sudo apt-get install -y redis-server
       - name: test backend
         working-directory: backend
         run: go test -race ./...
