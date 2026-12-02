@@ -1,17 +1,28 @@
-FROM golang:1.25-alpine
+FROM golang:1.25-alpine AS build
 
 WORKDIR /app
 
-COPY go.mod go.sum ./
+COPY backend/go.mod backend/go.sum ./
 
 RUN go mod download
 
-COPY . .
+COPY backend/cmd ./cmd
+COPY backend/internal ./internal
 
-RUN CGO_ENABLED=0 GOOS=linux go build -o /tmp/server ./cmd/server
+RUN CGO_ENABLED=0 GOOS=linux go build -o /server ./cmd/server
 
-ENV CONFIG_PATH=/app/config.yaml
+FROM alpine:3.22
+
+RUN apk add --no-cache ca-certificates
+WORKDIR /app/backend
+COPY --from=build /server /app/server
+COPY backend/config.yaml ./config.yaml
+COPY frontend/static /app/frontend/static
+COPY frontend/templates /app/frontend/templates
+
+ENV CONFIG_PATH=/app/backend/config.yaml
+ENV FRONTEND_DIR=/app/frontend
 
 EXPOSE 8080
 
-CMD ["/tmp/server"]
+CMD ["/app/server"]

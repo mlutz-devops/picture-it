@@ -4,6 +4,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 
 	"github.com/gofiber/fiber/v2"
@@ -14,16 +15,20 @@ import (
 )
 
 func BuildApp(env config.Config) *fiber.App {
-	engine := html.New("./templates", ".html")
+	frontendDir := env.FrontendDir
+	if frontendDir == "" {
+		frontendDir = "../frontend"
+	}
+	engine := html.New(filepath.Join(frontendDir, "templates"), ".html")
 
 	app := fiber.New(fiber.Config{
 		Views: engine,
 	})
-	app.Static("/static", "./static")
+	app.Static("/static", filepath.Join(frontendDir, "static"))
 
 	app.Use(cors.New())
 
-	routes.CreateRoutes(app)
+	routes.CreateRoutes(app, frontendDir)
 
 	return app
 }
@@ -31,15 +36,15 @@ func BuildApp(env config.Config) *fiber.App {
 func RunApp(config config.Config) (func(), error) {
 	app := BuildApp(config)
 
-	go func(){
+	go func() {
 		log.Fatal(app.Listen(":" + config.Port))
 	}()
-	return func(){
+	return func() {
 		app.Shutdown()
 	}, nil
 }
 
-func ShutdownGracefully(){
+func ShutdownGracefully() {
 	stop := make(chan os.Signal, 1)
 	defer close(stop)
 

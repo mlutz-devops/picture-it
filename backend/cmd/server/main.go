@@ -17,6 +17,9 @@ import (
 
 func main() {
 	path := os.Getenv("CONFIG_PATH")
+	if path == "" {
+		path = "config.yaml"
+	}
 	config, err := config.LoadConfig(path)
 	if err != nil {
 		panic(err)

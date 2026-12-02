@@ -1,0 +1,10 @@
+{
+  "name": "picture-it-frontend",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.cjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

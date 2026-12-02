@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -13,8 +14,19 @@ import (
 )
 
 func TestFavicons(t *testing.T) {
-	t.Chdir("..")
-	app := server.BuildApp(config.Config{})
+	frontend := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(frontend, "static/images"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	for name, contents := range map[string]string{
+		"favicon.ico": "test icon",
+		"favicon.svg": `<svg xmlns="http://www.w3.org/2000/svg"></svg>`,
+	} {
+		if err := os.WriteFile(filepath.Join(frontend, "static/images", name), []byte(contents), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	app := server.BuildApp(config.Config{FrontendDir: frontend})
 
 	for _, tc := range []struct {
 		url         string
@@ -40,7 +52,7 @@ func TestFavicons(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want, err := os.ReadFile(tc.file)
+			want, err := os.ReadFile(filepath.Join(frontend, tc.file))
 			if err != nil {
 				t.Fatal(err)
 			}
