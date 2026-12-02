@@ -5,18 +5,19 @@ Cloudflare-specific credentials live in configuration, not the client code.
 
 ## Current state
 
-- Local client source and tests are ready for configuration and hardware trials.
-- Runtime modules, new credentials, the CA, and `main.py` are installed.
-  **Automatic startup is enabled.** A friendly-REPL soft reset was observed
-  starting the client and establishing the authenticated WebSocket. A completely
-  disconnected power-cycle check is still recommended.
+- Runtime modules, current Wi-Fi/device credentials, the CA, and `main.py` are
+  installed. **Automatic startup is enabled.** Startup was verified after a
+  friendly-REPL soft reset. After power-cycling, the user initially reported
+  missing updates, then confirmed operation resumed; the cause was not diagnosed.
+  Wi-Fi-loss recovery still needs an explicit test.
 - `config.py` uses `wss://picture-it.michaellutz.org/ws`; the physical panel
-  resolution is confirmed as 64x32 (orientation/color order still need testing).
+  resolution is confirmed as 64x32. The user confirmed correct live display
+  output after the color-bar tests.
 - `certs/root.der` contains GTS Root R4, validated against the public endpoint
-  from the development host. New Wi-Fi/device credentials still need provisioning.
-- The connected board has compiled all runtime modules and passed framing,
-  handshake, full-grid JSON, and offscreen RGB888 smoke checks through a
-  temporary `mpremote mount`; that does not install files or drive the panel.
+  from the development host. The board also established a verified TLS connection
+  and authenticated through Cloudflare Access using its provisioned service token.
+- All runtime modules compiled on the board. Framing, handshake, full-grid JSON,
+  and offscreen RGB888 smoke checks passed through a temporary `mpremote mount`.
 - Host tests exercise verified TLS, rejection of untrusted/expired/future/wrong-host
   certificates, authenticated upgrade, frame fragmentation, and grid validation.
   The real board has now connected through Cloudflare with verified TLS,
