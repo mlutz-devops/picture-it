@@ -68,6 +68,7 @@ type Board struct {
 	visible   Grid
 	frame     []byte
 	peers     map[chan []byte]struct{}
+	panels    map[chan []byte]struct{}
 	closed    bool
 	animation *Animation
 	timer     *time.Timer
@@ -99,6 +100,43 @@ func (b *Board) encodeFrame() {
 		Enabled bool   `json:"enabled"`
 		GIF     bool   `json:"gif,omitempty"`
 	}{"color", b.visible, b.saved.Enabled, b.animation != nil})
+	if len(b.panels) != 0 {
+		pixels := b.rgbFrame()
+		for panel := range b.panels {
+			// Replace any frame the panel hasn't requested yet.
+			select {
+			case <-panel:
+			default:
+			}
+			panel <- pixels
+		}
+	}
+}
+
+func (b *Board) rgbFrame() []byte {
+	pixels := make([]byte, 0, Width*Height*3)
+	for _, row := range b.visible {
+		for _, rgb := range row {
+			pixels = append(pixels, rgb[:]...)
+		}
+	}
+	return pixels
+}
+
+func (b *Board) SubscribePanel() (<-chan []byte, func()) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	panel := make(chan []byte, 1)
+	if b.closed {
+		close(panel)
+		return panel, func() {}
+	}
+	if b.panels == nil {
+		b.panels = make(map[chan []byte]struct{})
+	}
+	b.panels[panel] = struct{}{}
+	panel <- b.rgbFrame()
+	return panel, func() { b.mu.Lock(); defer b.mu.Unlock(); delete(b.panels, panel) }
 }
 
 func (b *Board) Subscribe() (reply func([]byte), unsubscribe func(), frames <-chan []byte) {
@@ -151,7 +189,7 @@ func (b *Board) broadcast() {
 func (b *Board) Count() int {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return len(b.peers)
+	return len(b.peers) + len(b.panels)
 }
 
 func (b *Board) Close() {
@@ -159,6 +197,10 @@ func (b *Board) Close() {
 	defer b.mu.Unlock()
 	b.closed = true
 	b.cancelAnimation()
+	for panel := range b.panels {
+		close(panel)
+		delete(b.panels, panel)
+	}
 	for peer := range b.peers {
 		b.remove(peer)
 	}

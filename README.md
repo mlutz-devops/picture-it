@@ -7,7 +7,7 @@
 - `backend/`: Go server, configuration, and module dependencies; tests in
   `backend/tests/`. The previous Python server is preserved in `backend/legacy/`
   for reference; it uses the old Socket.IO protocol and is not the current server.
-- `interstate/`: unchanged MicroPython device client and its own `tests/`.
+- `interstate/`: MicroPython device client and its own `tests/`.
 - Root: shared deployment/development files and image `VERSION`.
 
 ## Local development
@@ -127,7 +127,11 @@ local virtual environments, and test files are excluded from the build context.
 `/ws` still accepts `{"type":"get_grid"}` and emits compact
 `{"type":"color","grid":[...],"enabled":false}` snapshots with 32 rows of
 64 RGB triplets. The Interstate panel ignores the extra `enabled` field;
-no firmware change is needed. Browser writes use `patch` (a `pixels` list of
+older device clients remain compatible. Updated panel software uses
+`/ws?format=rgb888-delta` to request the latest pixels after each render. It
+receives a full snapshot on connect, then sparse patches or full snapshots,
+whichever is smaller. The raw `rgb888` format remains available for existing
+devices. Browser writes use `patch` (a `pixels` list of
 `{"x":0,"y":0,"rgb":[255,255,255]}` objects), `clear`, and `dw_toggle`
 (with a boolean `enabled`). Old browser tabs must reload; client-supplied
 full-grid writes are rejected. The app does not authenticate clients; keep

@@ -38,6 +38,10 @@ func SetWebsocketRoutes(router fiber.Router, board *state.Board) {
 		}
 		return c.Next()
 	}, websocket.New(func(c *websocket.Conn) {
+		if format := c.Query("format"); format == "rgb888" || format == "rgb888-delta" {
+			servePanel(c, board, format == "rgb888-delta")
+			return
+		}
 		reply, unsubscribe, frames := board.Subscribe()
 		done := make(chan struct{})
 		go func() {

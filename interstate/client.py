@@ -4,7 +4,7 @@ import gc
 import os
 import time
 
-from protocol import decode_grid, validate_config
+from protocol import validate_config
 from transport import AuthenticationError, connect
 
 
@@ -14,7 +14,8 @@ def retry_delay(base, maximum, random_byte):
 
 
 def session(ws, display, config):
-    ws.send_text('{"type":"get_grid"}')
+    initial = True
+    ws.send_text("next")
     last_ping = time.ticks_ms()
     pending_ping = None
     ping_sent = last_ping
@@ -33,17 +34,10 @@ def session(ws, display, config):
             ws.ping(pending_ping)
             ping_sent = last_ping = now
         if payload is not None:
-            try:
-                grid = decode_grid(payload, config.DISPLAY_WIDTH, config.DISPLAY_HEIGHT)
-            except (ValueError, UnicodeError, TypeError):
-                print("Ignoring invalid display message")
-            else:
-                if grid is not None:
-                    display.render(grid)
-            # Do not retain decoded nested JSON between frames.
+            display.render_packet(payload, initial)
+            initial = False
             payload = None
-            grid = None
-            gc.collect()
+            ws.send_text("next")
 
 
 def run():
@@ -69,7 +63,7 @@ def run():
             wifi.connect(config, secrets)
             wifi.sync_clock(config)
             print("Connecting verified WebSocket")
-            ws = connect(config, secrets.AUTH_HEADERS)
+            ws = connect(config, secrets.AUTH_HEADERS, panel=True)
             connected_at = time.ticks_ms()
             display.status("online")
             print("WebSocket connected")

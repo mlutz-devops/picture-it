@@ -175,6 +175,11 @@ class WebSocketTests(unittest.TestCase):
         ws = WebSocket(FakeStream([frame(b"\xc3", final=False) + frame(b"\xa9", 0)]), 100)
         self.assertEqual(ws.recv(100), "é".encode())
 
+    def test_panel_fragmented_rgb_across_ping(self):
+        stream = FakeStream([frame(b'\xff', 2, final=False) + frame(b'p', 9) + frame(b'\x00\x90', 0)])
+        self.assertEqual(WebSocket(stream, 100, binary=True).recv(100), b'\xff\x00\x90')
+        self.assertEqual(unmask_frames(stream.written), [(10, b'p')])
+
     def test_pong_recorded(self):
         ws = WebSocket(FakeStream([frame(b"abc", 10)]), 100)
         self.assertIsNone(ws.recv(100))

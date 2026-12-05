@@ -115,8 +115,13 @@ play.addEventListener("click", async () => {
   try {
     const query = new URLSearchParams({ framing: framing.value, x: offsetX, y: offsetY });
     const response = await fetch(`/api/gif?${query}`, {
-      method: "POST", headers: { "Content-Type": "image/gif" }, body: fileInput.files[0], redirect: "error",
+      method: "POST", headers: { "Content-Type": "image/gif" }, body: fileInput.files[0], redirect: "manual",
     });
+    // An Access login redirect needs a top-level navigation. Never resend
+    // the GIF to the redirect destination or discard the local preview.
+    if (response.type === "opaqueredirect" || response.status === 401 || response.status === 403) {
+      throw new Error("Upload requires access. Open the board in a new tab, sign in, then retry here.");
+    }
     if (response.status !== 204) throw new Error(response.status === 413 ? "GIF exceeds 4 MiB." : (await response.text()).slice(0, 200));
     if (id === generation) dialog.close();
   } catch (error) {

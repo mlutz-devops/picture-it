@@ -14,7 +14,7 @@ import time
 import config
 import secrets
 from display import Display
-from protocol import decode_grid, validate_config
+from protocol import validate_config
 from transport import connect
 import wifi
 
@@ -34,30 +34,31 @@ def run():
         wifi.sync_clock(config)
         print("Board UTC clock year:", time.gmtime()[0])
         phase = "verified authenticated WebSocket"
-        ws = connect(config, secrets.AUTH_HEADERS)
+        ws = connect(config, secrets.AUTH_HEADERS, panel=True)
         display.status("online")
         print("Board verified TLS and authenticated WebSocket connected")
-        ws.send_text('{"type":"get_grid"}')
+        ws.send_text("next")
         phase = "RGB grid and sustained heartbeat"
         started = time.ticks_ms()
         last_ping = started
         sent_at = started
         pending = None
         rendered = 0
+        render_ms = 0
+        patches = received_bytes = 0
         pongs = 0
         minimum_heap = gc.mem_free()
         while time.ticks_diff(time.ticks_ms(), started) < 65000:
             payload = ws.recv(1000)
             now = time.ticks_ms()
             if payload is not None:
-                grid = decode_grid(payload, config.DISPLAY_WIDTH, config.DISPLAY_HEIGHT)
-                if grid is not None:
-                    display.render(grid)
-                    rendered += 1
-                    if rendered == 1:
-                        print("Board rendered valid 64x32 initial grid at configured brightness")
-                grid = payload = None
-                gc.collect()
+                display.render_packet(payload, rendered == 0)
+                patches += int(payload[0] == 1)
+                received_bytes += len(payload)
+                render_ms += time.ticks_diff(time.ticks_ms(), now)
+                rendered += 1
+                payload = None
+                ws.send_text("next")
             if pending is not None and ws.last_pong == pending:
                 pending = None
                 pongs += 1
@@ -74,7 +75,9 @@ def run():
         if not rendered or pongs < 2:
             raise ValueError("Incomplete grid/heartbeat test")
         print("PASS: sustained connection; frames:", rendered, "matching pongs:", pongs,
-              "minimum observed free heap:", minimum_heap)
+              "patches:", patches, "payload bytes:", received_bytes,
+              "average fps:", rendered * 1000 / time.ticks_diff(time.ticks_ms(), started),
+              "mean render ms:", render_ms / rendered, "minimum observed free heap:", minimum_heap)
     except Exception as error:
         code = error.args[0] if error.args and type(error.args[0]) is int else "redacted"
         print("FAIL at", phase, "type:", type(error).__name__, "code:", code)

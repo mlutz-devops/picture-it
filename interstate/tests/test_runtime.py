@@ -1,4 +1,3 @@
-import json
 from pathlib import Path
 import sys
 from types import SimpleNamespace
@@ -42,21 +41,20 @@ class SessionTests(unittest.TestCase):
                     raise KeyboardInterrupt
                 return payloads.pop(0)
 
-        return clock, WS(), SimpleNamespace(render=frames.append), frames
+        return clock, WS(), SimpleNamespace(render_packet=lambda data, initial: frames.append((data, initial))), frames
 
-    def test_initial_request_valid_grid_and_unknown_messages(self):
-        grid = [[[255, 0, 0]]]
-        payloads = [b"{", b'{"type":"greeting"}',
-                    json.dumps({"type": "color", "grid": grid}).encode(), None]
+    def test_request_after_render_but_not_receive_timeout(self):
+        grid = b'\xff\x00\x00'
+        payloads = [None, grid, None]
         clock, ws, display, frames = self.setup_session(payloads)
         with patch.object(client, "time", clock), patch("builtins.print"), self.assertRaises(KeyboardInterrupt):
             client.session(ws, display, self.settings())
-        self.assertEqual(ws.sent, ['{"type":"get_grid"}'])
-        self.assertEqual(frames, [grid])
+        self.assertEqual(ws.sent, ["next", "next"])
+        self.assertEqual(frames, [(grid, True)])
         self.assertGreaterEqual(len(ws.pings), 2)
 
-    def test_heartbeat_timeout_even_with_greetings(self):
-        clock, ws, display, _ = self.setup_session([b'{"type":"greeting"}'] * 5, reply=False)
+    def test_heartbeat_timeout_even_with_frames(self):
+        clock, ws, display, _ = self.setup_session([b'abc'] * 5, reply=False)
         with patch.object(client, "time", clock), self.assertRaisesRegex(OSError, "heartbeat"):
             client.session(ws, display, self.settings())
 
@@ -106,6 +104,17 @@ class DisplayTests(unittest.TestCase):
         display.render([[[255, 0, 0], [0, 255, 0]]])
         self.assertEqual(display.graphics.pixels, [(1, 0, (51, 0, 0)), (0, 0, (0, 51, 0))])
         self.assertEqual(display.board.updates, 2)
+        display.graphics.pixels.clear()
+        full = b'\x00\xff\x00\x00\x00\xff\x00'
+        delta = b'\x01\x00\x01\x00\x00\xff'
+        with self.assertRaises(ValueError):
+            display.render_packet(delta, True)
+        display.render_packet(full, True)
+        for bad in (b'', delta[:-1], b'\x01\xff\xff\x00\x00\x00', full[:-1]):
+            with self.assertRaises(ValueError):
+                display.render_packet(bad, False)
+        display.render_packet(delta, False)
+        self.assertEqual(display.graphics.pixels, [(1, 0, (51, 0, 0)), (0, 0, (0, 51, 0)), (0, 0, (0, 0, 51))])
         display.status("online")
         self.assertEqual(display.board.led, (0, 8, 0))
 

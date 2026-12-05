@@ -45,3 +45,38 @@ class Display:
                 else:
                     self.graphics.pixel(x, y)
         self.board.update()
+
+    def render_packet(self, data, initial):
+        count = self.width * self.height
+        if not data:
+            raise ValueError("Empty panel update")
+        if data[0] == 0 and len(data) == 1 + 3 * count:
+            stride = 3
+        elif (data[0] == 1 and not initial and 1 < len(data) < 1 + 3 * count
+              and (len(data) - 1) % 5 == 0):
+            stride = 5
+            # Validate the whole patch before touching the framebuffer.
+            last = -1
+            for i in range(1, len(data), stride):
+                index = (data[i] << 8) | data[i + 1]
+                if not last < index < count:
+                    raise ValueError("Invalid panel pixel index")
+                last = index
+        else:
+            raise ValueError("Invalid panel update")
+
+        index = 0
+        for i in range(1, len(data), stride):
+            if stride == 5:
+                index = (data[i] << 8) | data[i + 1]
+                i += 2
+            x, y = index % self.width, index // self.width
+            self.graphics.set_pen(self.graphics.create_pen(
+                self.scale[data[i]], self.scale[data[i + 1]], self.scale[data[i + 2]],
+            ))
+            if self.rotation == 180:
+                self.graphics.pixel(self.width - 1 - x, self.height - 1 - y)
+            else:
+                self.graphics.pixel(x, y)
+            index += 1
+        self.board.update()

@@ -259,7 +259,8 @@ def handshake(stream, host_header, target, headers, max_header_bytes, timeout_ms
 
 
 class WebSocket:
-    def __init__(self, stream, max_message_bytes, initial=b""):
+    def __init__(self, stream, max_message_bytes, initial=b"", binary=False):
+        self.data_opcode = 2 if binary else 1
         self.stream = stream
         self.limit = max_message_bytes
         self.buffer = bytearray(initial)
@@ -301,7 +302,7 @@ class WebSocket:
         first, second = buf[0], buf[1]
         opcode = first & 15
         final = bool(first & 128)
-        if first & 112 or second & 128 or opcode not in (0, 1, 8, 9, 10):
+        if first & 112 or second & 128 or opcode not in (0, self.data_opcode, 8, 9, 10):
             raise ProtocolError("Unsupported or malformed WebSocket frame")
         length = second & 127
         position = 2
@@ -336,7 +337,7 @@ class WebSocket:
         return final, opcode, payload
 
     def recv(self, timeout_ms):
-        """Return UTF-8 bytes for one text message, or None on a receive deadline."""
+        """Return one complete data message, or None on a receive deadline."""
         started = ticks_ms()
         while self.open:
             frame = self._frame()
@@ -356,17 +357,19 @@ class WebSocket:
                     self.send_frame(10, payload)
                 elif opcode == 10:
                     self.last_pong = bytes(payload)
-                elif opcode == 1 and final:
-                    payload.decode("utf-8")  # Validate before JSON processing.
+                elif opcode == self.data_opcode and final:
+                    if opcode == 1:
+                        payload.decode("utf-8")
                     return payload
-                elif opcode == 1:
+                elif opcode == self.data_opcode:
                     self.fragments = payload
                 elif opcode == 0:
                     self.fragments.extend(payload)
                     if final:
                         payload = self.fragments
                         self.fragments = None
-                        payload.decode("utf-8")
+                        if self.data_opcode == 1:
+                            payload.decode("utf-8")
                         return payload
             remaining = timeout_ms - ticks_diff(ticks_ms(), started)
             if remaining <= 0:
@@ -391,8 +394,10 @@ class WebSocket:
             pass
 
 
-def connect(config, headers):
+def connect(config, headers, panel=False):
     host, port, target, host_header = parse_url(config.WS_URL)
+    if panel:
+        target += ("&" if "?" in target else "?") + "format=rgb888-delta"
     validate_headers(headers)
     context = tls_context(config.TLS_CA_FILE)
     # DNS resolution itself is subject to the platform resolver's timeout.
@@ -414,7 +419,8 @@ def connect(config, headers):
                 stream, host_header, target, headers,
                 config.MAX_HTTP_HEADER_BYTES, config.CONNECT_TIMEOUT_SECONDS * 1000,
             )
-            return WebSocket(stream, config.MAX_MESSAGE_BYTES, initial)
+            limit = 1 + config.DISPLAY_WIDTH * config.DISPLAY_HEIGHT * 3 if panel else config.MAX_MESSAGE_BYTES
+            return WebSocket(stream, limit, initial, binary=panel)
         except BaseException as error:
             if secure is not None:
                 secure.close()

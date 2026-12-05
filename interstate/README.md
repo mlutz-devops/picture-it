@@ -91,7 +91,7 @@ tunnel route is needed. Verify WebSockets are enabled for the Cloudflare zone.
 Adding Service Auth to a whole-site Access application can give the device
 access to that application. A dedicated device Access application/endpoint is
 recommended for least privilege. The current `/ws` backend accepts writes;
-this client only sends `get_grid`, but that is **not server-enforced read-only
+this client only requests frames, but that is **not server-enforced read-only
 authorization**. Infrastructure/backend authorization changes are separate work.
 
 ## Tests (no board credentials required)
@@ -179,18 +179,22 @@ unrecorded REPL edits to the board's source files.
 
 ## Runtime and limitations
 
-- Requests `get_grid` after every connection and draws validated `color` grids.
-- Grid format: `grid[y][x] == [r, g, b]`, integer channels in 0..255.
-- Null/missing initial Redis grids leave the display black/unchanged.
-- Unknown messages, `greeting`, and date/weather toggles are ignored. This is
-  a pixel-grid receiver, not an autonomous clock/weather renderer.
+- Deploy the updated server first, then copy `client.py`, `display.py`, and
+  `transport.py` to the device and restart. Keep the existing URL and credentials.
+- The device adds `?format=rgb888-delta` and sends `next` on connect and after
+  each completed render. The first reply is always a full snapshot (byte 0,
+  then 6,144 bytes of row-major RGB). Later replies can instead carry byte 1
+  and a sequence of 5-byte records: big-endian pixel index (`y*64+x`), R, G, B.
+  The server compares the latest board against that connection's last render,
+  sends whichever encoding is smaller, and waits if the pixels are identical.
+- For hardware measurements, play a looping GIF during the 65-second
+  `tests/board_connection.py` run. Compare the reported fps and mean render ms
+  for sparse and full-color GIFs; also try Stop during sustained playback.
 - The last valid frame stays visible during reconnects. The onboard LED is
   amber while connecting, green online, and red after a connection failure.
 - Sends masked WebSocket ping/pong frames, checks matching heartbeat replies,
-  bounds headers/frame sizes, handles fragmented text, and retries with jitter.
-- `MAX_MESSAGE_BYTES=32768` fits a compact 64x32 RGB grid. Larger panels or
-  verbose JSON may require changing limits AND measuring device RAM.
-- No compression, binary messages, OAuth refresh, OTA updates, or captive portal.
+  bounds headers/frame sizes, handles fragmented messages, and retries with jitter.
+- No compression, OAuth refresh, OTA updates, or captive portal.
 - Logs omit exception details, URLs, payloads and credentials. Use targeted,
   redacted diagnostics when debugging, not blanket printing of request headers.
 - DNS and NTP resolution inherit the firmware resolver's own timeout behavior.
