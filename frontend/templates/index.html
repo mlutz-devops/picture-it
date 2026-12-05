@@ -9,6 +9,7 @@
     <link rel="icon" type="image/svg+xml" sizes="any" href="/static/images/favicon.svg" />
     <link rel="stylesheet" href="/static/stylesheets/styles.css" />
     <script type="module" src="/static/js/board-app.js"></script>
+    <script type="module" src="/static/js/gif-preview.js"></script>
   </head>
   <body>
     <div class="content">
@@ -114,6 +115,13 @@
           </svg>
           <span class="nav-item">Date & Weather</span>
         </button>
+        <button type="button" class="button" id="gif-tool" aria-label="GIF preview" aria-haspopup="dialog" aria-controls="gif-preview" title="GIF preview">
+          <svg viewBox="0 0 32 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+            <rect x="1" y="2" width="30" height="20" rx="3" />
+            <path d="M12 8H6v8h6v-4H9m7-4v8m5 1V8h6m-6 4h5" />
+          </svg>
+          <span class="nav-item">GIF preview</span>
+        </button>
         </div>
       </nav>
       <main class="main">
@@ -127,6 +135,25 @@
         <p id="instructions" class="visually-hidden">Draw with a pointer, or move with the arrow keys and paint with Space or Enter.</p>
         <p id="position" class="visually-hidden" aria-live="polite">Column 1, row 1</p>
         <p id="status" role="status">Connecting…</p>
+        <button type="button" id="gif-stop" hidden>Stop GIF · restore drawing</button>
+        <dialog id="gif-preview" aria-labelledby="gif-heading">
+          <form method="dialog" class="gif-header"><h2 id="gif-heading">GIF preview</h2><button>Close</button></form>
+          <p>Preview locally, then play on the shared board when you're ready.</p>
+          <label>Local GIF <input id="gif-file" type="file" accept="image/gif,.gif" /></label>
+          <label>Framing
+            <select id="gif-framing">
+              <option value="fit">Fit · show the whole image</option>
+              <option value="crop">Crop · fill the panel</option>
+            </select>
+          </label>
+          <p id="gif-help">Drag to position the GIF, or focus the preview and use the arrow keys to move one pixel.</p>
+          <canvas id="gif-panel" width="64" height="32" tabindex="0" aria-label="Local GIF preview" aria-describedby="gif-help"></canvas>
+          <div class="gif-actions">
+            <button type="button" id="gif-center">Recenter</button>
+            <button type="button" id="gif-play" disabled><span aria-hidden="true">▶</span> Play on board</button>
+          </div>
+          <p id="gif-status" role="status"></p>
+        </dialog>
       </main>
     </div>
   </body>

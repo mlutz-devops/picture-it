@@ -9,6 +9,7 @@ const [pen, eraser, picker, clear, mode] = [$("pen"), $("eraser"), $("color-pick
 let grid = blankGrid();
 let ready = false;
 let enabled = false;
+let gif = false;
 let connection = "Connecting…";
 let tool = "pen";
 let active;
@@ -24,7 +25,7 @@ function draw() {
   });
 }
 
-const canDraw = () => ready && !enabled;
+const canDraw = () => ready && !enabled && !gif;
 const ink = () => tool === "eraser" ? [0, 0, 0] : colorFromHex(picker.value);
 
 function cancelStroke() {
@@ -39,8 +40,10 @@ function controls(message) {
   for (const button of [pen, eraser, picker, clear]) button.disabled = !canDraw();
   canvas.setAttribute("aria-disabled", String(!canDraw()));
   mode.disabled = !ready;
+  $("gif-stop").hidden = !gif;
+  $("gif-stop").disabled = !ready;
   mode.setAttribute("aria-pressed", String(enabled));
-  status.textContent = message ?? (ready ? (enabled ? "Date & Weather · drawing paused" : "Connected · ready to draw") : connection);
+  status.textContent = message ?? (ready ? (gif ? "GIF on board · drawing paused" : enabled ? "Date & Weather · drawing paused" : "Connected · ready to draw") : connection);
 }
 
 function selectTool(name) {
@@ -51,11 +54,12 @@ function selectTool(name) {
 
 const transport = connectBoard(websocketURL(location), {
   onFrame(frame) {
-    const changed = !ready || frame.enabled !== enabled;
+    const changed = !ready || frame.enabled !== enabled || Boolean(frame.gif) !== gif;
     ready = true;
     grid = frame.grid;
     enabled = frame.enabled;
-    if (enabled) {
+    gif = Boolean(frame.gif);
+    if (gif || enabled) {
       pending.clear();
       cancelStroke();
     }
@@ -142,6 +146,7 @@ eraser.addEventListener("click", () => selectTool("eraser"));
 picker.addEventListener("input", () => selectTool("pen"));
 clear.addEventListener("click", () => { if (canDraw()) send({ type: "clear" }); });
 mode.addEventListener("click", () => { if (ready) send({ type: "dw_toggle", enabled: !enabled }); });
+$("gif-stop").addEventListener("click", () => { if (ready && gif) send({ type: "gif_stop" }); });
 $("arrow").addEventListener("click", (event) => {
   const expanded = $("tools").classList.toggle("expanded");
   event.currentTarget.setAttribute("aria-expanded", String(expanded));

@@ -12,6 +12,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/template/html/v2"
 	"michaellutz.org/picture-it/internal/config"
+	"michaellutz.org/picture-it/internal/gifboard"
 	"michaellutz.org/picture-it/internal/routes"
 	"michaellutz.org/picture-it/internal/state"
 )
@@ -28,7 +29,8 @@ func BuildBoardApp(env config.Config, board *state.Board) *fiber.App {
 	engine := html.New(filepath.Join(frontendDir, "templates"), ".html")
 
 	app := fiber.New(fiber.Config{
-		Views: engine,
+		Views:     engine,
+		BodyLimit: gifboard.MaxBytes,
 	})
 	app.Static("/static", filepath.Join(frontendDir, "static"))
 

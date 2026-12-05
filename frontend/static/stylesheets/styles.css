@@ -7,6 +7,8 @@
   --nav-bg: rgb(27, 42, 67);
   --hover: rgb(18, 28, 45);
   --light-blue: rgb(100, 252, 242);
+  --key-face: #243855;
+  --key-edge: #506987;
 }
 * { box-sizing: border-box; }
 body {
@@ -24,7 +26,7 @@ body {
 }
 .title { font-size: clamp(2.5rem, 11vw, 4rem); margin: 0 0 2.5rem; }
 .board {
-  width: min(100%, 40rem);
+  width: min(100%, 72rem, max(40rem, calc(200dvh - 26rem)));
   border: 5px solid var(--nav-bg);
   border-radius: 7px;
   box-shadow: -1px 1px 14px #000a;
@@ -50,6 +52,43 @@ body {
 }
 #grid:focus-visible + #cursor { display: block; }
 #status { margin: 1rem 0 0; text-align: center; }
+#gif-preview { width: min(calc(100% - 2rem), 44rem); padding: 1rem; color: white; background: var(--nav-bg); border: 1px solid #547091; border-radius: 7px; }
+#gif-preview::backdrop { background: #000a; }
+.gif-header { display: flex; justify-content: space-between; align-items: center; }
+.gif-header h2 { margin: 0; }
+#gif-preview label { display: block; margin-block: 0.5rem; }
+#gif-preview input, #gif-preview select { max-width: 100%; }
+#gif-panel { display: block; width: 100%; margin-bottom: 0.75rem; background: black; image-rendering: pixelated; touch-action: none; cursor: grab; }
+#gif-panel:active { cursor: grabbing; }
+.gif-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 0.6rem; }
+#gif-preview button, #gif-stop, #gif-framing, #gif-file::file-selector-button {
+  min-height: 2.75rem;
+  /* Darumadrop One's visible letters sit below the middle of its line box. */
+  padding: 0.19em 0.9rem 0.51em;
+  border: 1px solid var(--key-edge);
+  border-radius: 0.65rem;
+  font: inherit;
+  line-height: 1.2;
+  text-align: center;
+  color: white;
+  background: var(--key-face);
+  box-shadow: 0 2px 0 #0c192b;
+  cursor: pointer;
+}
+#gif-preview button, #gif-stop:not([hidden]), #gif-file::file-selector-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+}
+#gif-file { font: inherit; }
+#gif-file::file-selector-button { margin-inline-end: 0.6rem; }
+#gif-preview #gif-play { background: var(--light-blue); border-color: var(--light-blue); color: #102836; }
+#gif-stop { margin-top: 0.75rem; color: #ffe2cd; border-color: #ca9678; }
+#gif-preview :is(button, select):enabled:hover, #gif-file:hover::file-selector-button, #gif-stop:enabled:hover { filter: brightness(1.15); }
+#gif-preview button:enabled:active, #gif-stop:enabled:active { box-shadow: none; transform: translateY(1px); }
+#gif-preview button:disabled, #gif-stop:disabled { opacity: 0.5; cursor: default; box-shadow: none; }
+#gif-preview :focus-visible, #gif-stop:focus-visible { outline: 2px solid white; outline-offset: 2px; }
 .visually-hidden {
   position: absolute;
   width: 1px;

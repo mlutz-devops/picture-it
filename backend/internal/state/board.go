@@ -55,20 +55,22 @@ type Store interface {
 type Renderer func(time.Time) Grid
 
 var (
-	ErrMode    = errors.New("manual editing is disabled during date & weather")
+	ErrMode    = errors.New("manual editing is disabled during display playback")
 	ErrPatch   = errors.New("invalid pixel patch")
 	ErrStorage = errors.New("could not save the board; reconnect to check its state")
 )
 
 type Board struct {
-	mu      sync.Mutex
-	store   Store
-	render  Renderer
-	saved   Saved
-	visible Grid
-	frame   []byte
-	peers   map[chan []byte]struct{}
-	closed  bool
+	mu        sync.Mutex
+	store     Store
+	render    Renderer
+	saved     Saved
+	visible   Grid
+	frame     []byte
+	peers     map[chan []byte]struct{}
+	closed    bool
+	animation *Animation
+	timer     *time.Timer
 }
 
 func New(saved Saved, store Store, render Renderer, now time.Time) *Board {
@@ -95,7 +97,8 @@ func (b *Board) encodeFrame() {
 		Type    string `json:"type"`
 		Grid    Grid   `json:"grid"`
 		Enabled bool   `json:"enabled"`
-	}{"color", b.visible, b.saved.Enabled})
+		GIF     bool   `json:"gif,omitempty"`
+	}{"color", b.visible, b.saved.Enabled, b.animation != nil})
 }
 
 func (b *Board) Subscribe() (reply func([]byte), unsubscribe func(), frames <-chan []byte) {
@@ -155,6 +158,7 @@ func (b *Board) Close() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.closed = true
+	b.cancelAnimation()
 	for peer := range b.peers {
 		b.remove(peer)
 	}
@@ -197,6 +201,7 @@ func (b *Board) SetMode(enabled bool) error {
 	if err := b.commit(next); err != nil {
 		return err
 	}
+	b.cancelAnimation()
 	b.updateFrame(time.Now())
 	b.broadcast()
 	return nil
@@ -210,7 +215,7 @@ func (b *Board) Apply(pixels []Pixel, clear bool) error {
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if b.saved.Enabled {
+	if b.saved.Enabled || b.animation != nil {
 		return ErrMode
 	}
 	next := b.saved

@@ -16,6 +16,7 @@ import (
 )
 
 type boardFrame struct {
+	GIF     bool            `json:"gif"`
 	PatchID uint32          `json:"patchId"`
 	Type    string          `json:"type"`
 	Grid    json.RawMessage `json:"grid"`

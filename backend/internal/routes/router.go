@@ -18,5 +18,6 @@ func CreateRoutes(app *fiber.App, frontendDir string, board *state.Board) {
 	})
 
 	wsRouter := app.Group("/ws")
+	app.Post("/api/gif", gifUpload(board))
 	SetWebsocketRoutes(wsRouter, board)
 }

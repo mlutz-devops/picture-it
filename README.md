@@ -57,7 +57,19 @@ does not remove it from Git history.
 
 The browser reconnects and resyncs to the latest board. Offline or interrupted
 strokes are not queued or retried; if a connection drops mid-send, the next
-snapshot is authoritative. GIF playback/upload is deferred.
+snapshot is authoritative.
+
+## Shared GIF playback
+
+Choose **GIF preview** in the sidebar, select a file, adjust Fit/Crop and drag
+it into place. **Play on board** uploads it once to `/api/gif` on the same
+origin. Serve that endpoint behind the same HTTPS proxy and access controls
+as `/ws`. The server accepts up to 4 MiB, 300 frames, 4 million pixels per
+frame and 64 million pixels total. Invalid uploads leave the display alone.
+
+Playback continues with the browser closed. A finite GIF holds its last frame;
+**Stop GIF** restores the prior drawing. Enabling Date & Weather replaces the
+GIF. Playback lives in server memory; restarting restores the saved drawing.
 
 ## Isolated tests
 

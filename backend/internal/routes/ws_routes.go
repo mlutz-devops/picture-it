@@ -130,6 +130,9 @@ func handleMessage(board *state.Board, reply func([]byte), payload []byte) error
 		return board.SetMode(*command.Enabled)
 	case "clear":
 		return board.Apply(nil, true)
+	case "gif_stop":
+		board.StopGIF()
+		return nil
 	case "patch":
 		// The same per-peer queue delivers the committed board before this
 		// receipt. On rejection, dropping the preview reveals the unchanged board.
